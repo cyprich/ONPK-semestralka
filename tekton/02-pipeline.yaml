@@ -1,0 +1,162 @@
+# CI/CD pipeline aplikacie TaskList
+#
+#   fetch-source -> get-version -> build-backend  -> deploy
+#                               -> build-frontend ->
+#
+# Spusta sa pre git tag vo formate vMAJOR.MINOR.PATCH (napr. v1.0.2).
+# Verzia sa zisti z tagu (bez "v") a pouzije sa ako:
+#   - tag oboch images na Docker Hube
+#   - image.tag a APP_VERSION pri nasadeni cez Helm
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: onpk-pipeline
+  namespace: default
+spec:
+  params:
+    - name: git-tag
+      type: string
+      description: Git tag, z ktoreho sa buduje, napr. v1.0.2
+    - name: repo-url
+      type: string
+      default: https://github.com/cyprich/ONPK-semestralka.git
+    - name: dockerhub-user
+      type: string
+      default: cyprich
+  workspaces:
+    # zdielany disk, kam sa naklonuje repozitar
+    - name: source
+
+  tasks:
+    # 1. stiahnutie zdrojovych kodov pre dany tag (katalogovy task git-clone)
+    - name: fetch-source
+      taskRef:
+        name: git-clone
+      params:
+        - name: url
+          value: $(params.repo-url)
+        - name: revision
+          value: $(params.git-tag)
+        # stiahne aj samotny tag, aby ho git describe v dalsom kroku nasiel
+        - name: refspec
+          value: +refs/tags/$(params.git-tag):refs/tags/$(params.git-tag)
+      workspaces:
+        - name: output
+          workspace: source
+
+    # 2. zistenie verzie z git tagu
+    - name: get-version
+      runAfter: ["fetch-source"]
+      workspaces:
+        - name: source
+          workspace: source
+      taskSpec:
+        workspaces:
+          - name: source
+        results:
+          - name: version
+            description: Verzia bez "v", napr. 1.0.2
+        steps:
+          - name: get-version
+            image: alpine/git:2.47.2
+            workingDir: $(workspaces.source.path)
+            script: |
+              #!/bin/sh
+              set -e
+              # repozitar patri inemu pouzivatelovi (git-clone), git by ho inak odmietol
+              git config --global --add safe.directory "$(pwd)"
+
+              # tag, ktory ukazuje presne na naklonovany commit
+              TAG=$(git describe --tags --exact-match HEAD)
+              echo "git tag: $TAG"
+
+              # kontrola formatu vMAJOR.MINOR.PATCH
+              if ! echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+                echo "CHYBA: tag '$TAG' nie je semver vo formate vMAJOR.MINOR.PATCH"
+                exit 1
+              fi
+
+              VERSION="${TAG#v}"
+              echo "verzia: $VERSION"
+              printf '%s' "$VERSION" > "$(results.version.path)"
+
+    # 3a. build a push backendu (katalogovy task buildah)
+    - name: build-backend
+      runAfter: ["get-version"]
+      taskRef:
+        name: buildah
+      params:
+        - name: IMAGE
+          value: docker.io/$(params.dockerhub-user)/onpk-backend:$(tasks.get-version.results.version)
+        - name: CONTEXT
+          value: app/backend
+        - name: DOCKERFILE
+          value: app/backend/Dockerfile
+      workspaces:
+        - name: source
+          workspace: source
+
+    # 3b. build a push frontendu, bezi paralelne s backendom
+    - name: build-frontend
+      runAfter: ["get-version"]
+      taskRef:
+        name: buildah
+      params:
+        - name: IMAGE
+          value: docker.io/$(params.dockerhub-user)/onpk-frontend:$(tasks.get-version.results.version)
+        - name: CONTEXT
+          value: app/frontend
+        - name: DOCKERFILE
+          value: app/frontend/Dockerfile
+      workspaces:
+        - name: source
+          workspace: source
+
+    # 4. nasadenie cez Helm, az ked su oba images na Docker Hube
+    - name: deploy
+      runAfter: ["build-backend", "build-frontend"]
+      params:
+        - name: version
+          value: $(tasks.get-version.results.version)
+      workspaces:
+        - name: source
+          workspace: source
+      taskSpec:
+        params:
+          - name: version
+        workspaces:
+          - name: source
+        steps:
+          - name: helm-deploy
+            image: alpine/helm:3.16
+            workingDir: $(workspaces.source.path)
+            env:
+              # heslo do databazy z Kubernetes Secretu, nie z definicie pipeline
+              - name: MONGO_PASSWORD
+                valueFrom:
+                  secretKeyRef:
+                    name: mongodb-credentials
+                    key: password
+            script: |
+              #!/bin/sh
+              set -e
+
+              echo "nasadzujem mongodb"
+              helm upgrade --install mongodb charts/mongodb \
+                --set auth.password="$MONGO_PASSWORD" \
+                --wait --timeout 5m
+
+              echo "nasadzujem backend $(params.version)"
+              helm upgrade --install backend charts/backend \
+                --set image.tag="$(params.version)" \
+                --set appVersion="$(params.version)" \
+                --set mongoUrl="mongodb://root:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin" \
+                --wait --timeout 5m
+
+              echo "nasadzujem frontend $(params.version)"
+              helm upgrade --install frontend charts/frontend \
+                --set image.tag="$(params.version)" \
+                --set appVersion="$(params.version)" \
+                --wait --timeout 5m
+
+              helm list

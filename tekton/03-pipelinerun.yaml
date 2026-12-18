@@ -1,0 +1,30 @@
+# Spustenie pipeline pre dany git tag. Pred spustenim zmen "git-tag".
+# Tag musi byt pushnuty na GitHub:
+#   git tag v1.0.2 && git push origin v1.0.2
+# Pouziva generateName, preto sa spusta cez create, nie apply:
+#   kubectl create -f tekton/03-pipelinerun.yaml
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: onpk-pipeline-run-
+  namespace: default
+spec:
+  pipelineRef:
+    name: onpk-pipeline
+  taskRunTemplate:
+    serviceAccountName: pipeline-sa
+    podTemplate:
+      # git-clone bezi ako pouzivatel 65532, musi mat pravo zapisovat na disk
+      securityContext:
+        fsGroup: 65532
+  params:
+    - name: git-tag
+      value: "v1.0.2"
+  workspaces:
+    - name: source
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 1Gi

@@ -1,0 +1,47 @@
+# ServiceAccount, pod ktorym bezi pipeline.
+#   - secrets: Docker Hub prihlasovacie udaje pre push images (Tekton ich
+#     automaticky zapise do ~/.docker/config.json v kazdom kroku)
+#   - Role: prava potrebne na helm upgrade --install v namespace default
+# Pipeline nasadzuje do klastra, v ktorom sama bezi, kubeconfig netreba.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pipeline-sa
+  namespace: default
+secrets:
+  - name: dockerhub-credentials
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pipeline-deployer
+  namespace: default
+rules:
+  # objekty z nasich chartov + Helm si uklada releasy do Secretov
+  - apiGroups: [""]
+    resources: ["secrets", "services"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # helm --wait sleduje, ci su nove pody pripravene
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pipeline-deployer
+  namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pipeline-deployer
+subjects:
+  - kind: ServiceAccount
+    name: pipeline-sa
+    namespace: default
