@@ -11,7 +11,7 @@ terraform {
   }
 }
 
-# --- Security Group: iba SSH a port aplikacie, iba z povolenej IP -----------
+# Security Group: iba SSH a port aplikacie, iba z povolenej IP
 
 resource "aws_security_group" "this" {
   name        = "${var.name}-sg"
@@ -43,21 +43,21 @@ resource "aws_security_group" "this" {
   }
 }
 
-# --- SSH kluc ----------------------------------------------------------------
+# SSH kluc
 
 resource "aws_key_pair" "this" {
   key_name   = "${var.name}-key"
   public_key = file(pathexpand(var.ssh_public_key_path))
 }
 
-# --- heslo do MongoDB (ulozi sa iba v Terraform state) ----------------------
+# heslo do MongoDB (ulozi sa iba v Terraform state)
 
 resource "random_password" "mongodb" {
   length  = 24
   special = false # heslo ide do URL a do helm --set
 }
 
-# --- EC2 instancia -----------------------------------------------------------
+# EC2 instancia
 
 # najnovsi Ubuntu 24.04 LTS od Canonicalu
 data "aws_ami" "ubuntu" {

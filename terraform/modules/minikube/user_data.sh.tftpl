@@ -3,7 +3,7 @@
 # Vystup je v /var/log/cloud-init-output.log
 set -euxo pipefail
 
-# --- nastroje: Docker, kubectl, minikube, Helm ------------------------------
+# nastroje: Docker, kubectl, minikube, Helm
 
 apt-get update
 apt-get install -y docker.io git curl
@@ -16,7 +16,7 @@ curl -fsSLo /usr/local/bin/minikube https://storage.googleapis.com/minikube/rele
 chmod +x /usr/local/bin/kubectl /usr/local/bin/minikube
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 
-# --- minikube a nasadenie aplikacie (ako pouzivatel ubuntu) -----------------
+# minikube a nasadenie aplikacie (ako pouzivatel ubuntu)
 
 sudo -u ubuntu -i bash <<'SCRIPT'
 set -eux
