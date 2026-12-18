@@ -1,0 +1,33 @@
+# LOKALNE TESTOVANIE
+# chcel som si len overit, ze ci aplikacia, dockerfiles a env funguje
+#
+# pred spustenim je naprv potrebne spustit `cp example.env .env` a potom `docker compose up`
+
+name: onpk
+
+services:
+  mongodb:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?chyba MONGO_USER v .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?chyba MONGO_PASSWORD v .env}
+
+  backend:
+    build: ./backend
+    image: cyprich/onpk-backend:${APP_VERSION:?chyba APP_VERSION v .env}
+    environment:
+      APP_VERSION: ${APP_VERSION}
+      MONGO_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb:27017/?authSource=admin
+    depends_on:
+      - mongodb
+
+  frontend:
+    build: ./frontend
+    image: cyprich/onpk-frontend:${APP_VERSION}
+    environment:
+      APP_VERSION: ${APP_VERSION}
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - backend
