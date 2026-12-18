@@ -1,44 +1,44 @@
 # ONPK – semestrálna práca
 
-Semestralna praca z predmetu *Orchestracne nastroje pre kontajnery*, rok 2026/2027   
+Semestrálna práca z predmetu *Orchestračné nástroje pre kontajnery*, rok 2026/2027   
 Autor: Peter Cyprich  
 
-Tabulka s odkazmi pre jednoduchsiu navigaciu: 
+Tabuľka s odkazmi pre jednoduchšiu navigáciu: 
 
-|co|kde|
+|čo|kde|
 |-|-|
-|repozitar|[github.com/cyprich/ONPK-semestralka](https://github.com/cyprich/ONPK-semestralka)|
+|repozitár|[github.com/cyprich/ONPK-semestralka](https://github.com/cyprich/ONPK-semestralka)|
 |Docker images (Docker Hub)|[cyprich/onpk-frontend](https://hub.docker.com/r/cyprich/onpk-frontend), [cyprich/onpk-backend](https://hub.docker.com/r/cyprich/onpk-backend)|
-|1. Kontajnerizacia|[app/](./app) (clone repozitara [plectrum-engineering/fri-uniza-onpk](https://github.com/plectrum-engineering/fri-uniza-onpk) + Dockerfiles)|
+|1. Kontajnerizácia|[app/](./app) (clone repozitára [plectrum-engineering/fri-uniza-onpk](https://github.com/plectrum-engineering/fri-uniza-onpk) + Dockerfiles)|
 |2. Helm charty|[charts/](./charts)|
 |3. CI/CD|[tekton/](./tekton)|
-|4. Infrastruktura|[terraform/](./terraform)|
+|4. Infraštruktúra|[terraform/](./terraform)|
 
 ## 1. Kontajnerizácia
 
-Ako prve som si naklonoval GitHub repozitar [plectrum-engineering/fri-uniza-onpk](https://github.com/plectrum-engineering/fri-uniza-onpk) do priecinka [app/](./app)  
+Ako prvé som si naklonoval GitHub repozitár [plectrum-engineering/fri-uniza-onpk](https://github.com/plectrum-engineering/fri-uniza-onpk) do priečinka [app/](./app)  
 
 ### 1.1 Dockerfile
 
 Vytvoril som Dockerfile [pre frontend](./app/frontend/Dockerfile) a [pre backend](./app/backend/Dockerfile)  
-Oba Dockerfiles su v zasade rovnake, lisia sa len exposed portom - ponechal som default hodnoty (`3000` pre frontend a `8080` pre backend)
-- Base image `node:20-alpine` - mensia velkost (v porovnani s Debianom)
+Oba Dockerfiles sú v zásade rovnaké, líšia sa len exposed portom - ponechal som default hodnoty (`3000` pre frontend a `8080` pre backend)
+- Base image `node:20-alpine` - menšia veľkosť (v porovnaní s Debianom)
 - Poradie vrstiev
-    - Najprv sa kopiruje `package*.json` a instaluju zavislosti
-    - Az potom sa kopiruju zdrojove kody 
-    - Pri pripadnej zmene zdrojoveho kodu sa tak nemusia opatovne instalovat vsetky zavislosti
-- Produkcne prostredie a zavislosti pomocou `NODE_ENV=production` a `npm install --omit=dev`
-- Spustanie cez pouzivatela `node` namiesto `root`
+    - Najprv sa kopíruje `package*.json` a inštalujú závislosti
+    - Až potom sa kopírujú zdrojové kódy 
+    - Pri prípadnej zmene zdrojového kódu sa tak nemusia opätovne inštalovať všetky závislosti
+- Produkčné prostredie a závislosti pomocou `NODE_ENV=production` a `npm install --omit=dev`
+- Spúšťanie cez používateľa `node` namiesto `root`
 
 ### 1.2 Dockerignore
 
-Pridal som [.dockerignore](./app/frontend/.dockerignore) (rovnaky pre frontend aj backend), kde som vypisal najbeznejsie subory a priecinky, ktore nie je potrebne kopirovat do docker image  
-Su to napr. `node_modules`, `Dockerfile`, `.git`, `README.md` a subory s premennymi prostredia  
-Vysledny image je tak mensi, a nedostanu sa tam subory s premennymi prostredia, ktore by mohli predstavovat bezpecnostne riziko  
+Pridal som [.dockerignore](./app/frontend/.dockerignore) (rovnaký pre frontend aj backend), kde som vypísal najbežnejšie súbory a priečinky, ktoré nie je potrebné kopírovať do docker image  
+Sú to napr. `node_modules`, `Dockerfile`, `.git`, `README.md` a súbory s premennými prostredia  
+Výsledný image je tak menší, a nedostanú sa tam súbory s premennými prostredia, ktoré by mohli predstavovať bezpečnostné riziko  
 
-Porovnaval som velkost image pred pridanim `.dockerignore` a po jeho pridani  
-Velkost sa zmensila o 5 MB (frontend) a 16 MB (backend), co nie je vela, ale myslim si ze je to kvoli tomu ze aplikacia nema vela dependencies (pri vacsej aplikacii by bol rozdiel vyraznejsi)  
-Konkretne velkosti su uvedene v tabulke nizsie 
+Porovnával som veľkosť image pred pridaním `.dockerignore` a po jeho pridaní  
+Veľkosť sa zmenšila o 5 MB (frontend) a 16 MB (backend), čo nie je veľa, ale myslím si že, je to kvôli tomu, že aplikácia nemá veľa dependencies (pri väčšej aplikácii by bol rozdiel výraznejší)  
+Konkrétne veľkosti sú uvedené v tabuľke nižšie 
 
 |image|bez `.dockerignore`|s `.dockerignore`|
 |-|-|-|
@@ -47,18 +47,42 @@ Konkretne velkosti su uvedene v tabulke nizsie
 
 ### 1.3 Build, Tag, Push
 
-Nasledne som vytvoril tags a build pre jednotlive images a nahral som ich na Docker Hub  
-Pre tagy som pouzil semanticke verziovanie, a teda oznacenie verziou `1.0.0`  
+Následne som vytvoril tags a build pre jednotlivé images a nahral som ich na Docker Hub  
 
-Vysledne images: 
+```bash 
+docker build -t cyprich/onpk-frontend:1.0.0 app/frontend
+docker build -t cyprich/onpk-backene:1.0.0 app/backend
+
+docker push cyprich/onpk-frontend:1.0.0
+docker push cyprich/onpk-backend:1.0.0
+```
+
+Pre tagy som použil sémantické verziovanie, a teda označenie verziou `1.0.0`  
+
+Výsledné images: 
 - [`cyprich/onpk-frontend:1.0.0`](https://hub.docker.com/r/cyprich/onpk-frontend)
 - [`cyprich/onpk-backend:1.0.0`](https://hub.docker.com/r/cyprich/onpk-backend)
 
+### 1.4 Spustenie a overenie
+
+Každý image som spustil a overil samostatne 
+
+```bash
+docker run --rm -d --name backend -p 8080:8080 -e APP_VERSION=1.0.0 cyprich/onpk-backend:1.0.0
+docker run --rm -d --name frontend -p 3000:3000 -e APP_VERSION=1.0.0 cyprich/onpk-frontend:1.0.0
+```
+
+Overenie 
+- Backend - `curl localhost:8080/api/info` - vrátilo verziu nastavenú cez `APP_VERSION` a `databaseConnected: false` (databáza zatiaľ neexistuje)
+- Frontend - `http://localhost:3000` v prehliadači - stránka sa vykreslila, zobrazila verziu `1.0.0` a správu že backend nie je dostupný
+
+Overenie používateľa som vykonal cez `docker exec backend id`, čo vrátilo `uid=1000(node)`    
+
 ## 2. Helm
 
-Vytvoril som 3 samostatne Helm charty v priecinku [charts/](./charts), a teda [mongodb](./charts/mongodb), [backend](./charts/backend) a [frontend](./charts/frontend)  
+Vytvoril som 3 samostatné Helm charty v priečinku [charts/](./charts), a teda [mongodb](./charts/mongodb), [backend](./charts/backend) a [frontend](./charts/frontend)  
 
-Vsetky charty maju rovnaku strukturu:  
+Všetky charty majú rovnakú štruktúru:  
 
 ```txt
 charts/<chart>/
@@ -72,49 +96,47 @@ charts/<chart>/
     └── NOTES.txt
 ```
 
-Nazvy objektov su odvodene od nazvu release, preto charty instalujem ako `mongodb`, `backend` a `frontend`  
+Názvy objektov sú odvodené od názvu release, preto charty inštalujem ako `mongodb`, `backend` a `frontend`  
 
 ### 2.1 MongoDB
 
-- Deployment s oficialnym image `mongo:7`, vzdy 1 replika (s `emptyDir` by kazda replika mala vlastne data)
-- Data su v `emptyDir`, takze sa pri restarte podu stratia
+- Deployment s oficiálnym image `mongo:7`, vždy 1 replika (s `emptyDir` by každá replika mala vlastné dáta)
+- Dáta sú v `emptyDir`, takže sa pri reštarte podu stratia
 - Service typu `ClusterIP` na porte `27017`
-- Secret s menom a heslom, ktory si chart vytvori sam
-    - heslo nie je vo `values.yaml`, zadava sa pri instalacii cez `--set auth.password=...`
-    - bez hesla instalacia zlyha (funkcia `required`)
-    - heslo sa negeneruje nahodne, pretoze pri `helm upgrade` by sa vygenerovalo nove a backend by sa uz nepripojil
+- Secret s menom a heslom, ktorý si chart vytvorí sám
+    - heslo nie je vo `values.yaml`, zadáva sa pri inštalácii cez `--set auth.password=...`
+    - bez hesla inštalácia zlyhá (funkcia `required`)
+    - heslo sa negeneruje náhodne, pretože pri `helm upgrade` by sa vygenerovalo nové a backend by sa už nepripojil
 
 ### 2.2 Backend
 
-- Deployment s nastavitelnym poctom replik (default `replicaCount: 2`)
-- Service typu `ClusterIP`, backend nie je dostupny zvonku klastra
-- `MONGO_URL` obsahuje heslo, preto je ulozeny v Secrete a do kontajnera sa nacitava cez `secretKeyRef`
-    - hodnota sa zadava iba pri instalacii cez `--set mongoUrl=...`, nie je v gite ani v ConfigMape
-- `INSTANCE_NAME` sa nastavuje na nazov podu cez `fieldRef: metadata.name`, v paticke stranky je tak vidno, ktora instancia odpovedala
+- Deployment s nastaviteľným počtom replík (default `replicaCount: 2`)
+- Service typu `ClusterIP`, backend nie je dostupný zvonku klastra
+- `MONGO_URL` obsahuje heslo, preto je uložený v Secrete a do kontajnera sa načítava cez `secretKeyRef`
+    - hodnota sa zadáva iba pri inštalácii cez `--set mongoUrl=...`, nie je v gite ani v ConfigMape
+- `INSTANCE_NAME` sa nastavuje na názov podu cez `fieldRef: metadata.name`, v pätičke stránky je tak vidno, ktorá inštancia odpovedala
 
 ### 2.3 Frontend
 
-- Deployment s nastavitelnym poctom replik (default `replicaCount: 2`)
-- Typ Service je hodnota `service.type` vo `values.yaml` (default `NodePort`), takze pri pripadnom nasadeni do EKS staci zmenit jednu hodnotu, nie sablonu  
-- Volitelne sa da nastavit pevny port cez `service.nodePort`, aby sa dal vopred povolit v Security Group na EC2
-- `BACKEND_URL` je nazov Service backendu (`http://backend:8080`)
-- `APP_VERSION` sa nastavuje z hodnoty `appVersion`, ak je prazdna, pouzije sa tag image (aby sa verzia v paticke a tag image nerozisli)
+- Deployment s nastaviteľným počtom replík (default `replicaCount: 2`)
+- Typ Service je hodnota `service.type` vo `values.yaml` (default `NodePort`), takže pri prípadnom nasadení do EKS stačí zmeniť jednu hodnotu, nie šablónu  
+- Voliteľne sa dá nastaviť pevný port cez `service.nodePort`, aby sa dal vopred povoliť v Security Group na EC2
+- `BACKEND_URL` je názov Service backendu (`http://backend:8080`)
+- `APP_VERSION` sa nastavuje z hodnoty `appVersion`, ak je prázdna, použije sa tag image (aby sa verzia v pätičke a tag image nerozišli)
 
 ### 2.4 Resources a probes
 
-Vsetky kontajnery maju nastavene `resources.requests` a `resources.limits`   
+Všetky kontajnery majú nastavené `resources.requests` a `resources.limits`   
 
-Tiez som pridal liveness a readiness probes:
+Tiež som pridal liveness a readiness probes:
 
 |chart|readiness|liveness|
 |-|-|-|
-|mongodb|`tcpSocket` na `27017`|`mongosh` prikaz `ping`|
+|mongodb|`tcpSocket` na `27017`|`mongosh` príkaz `ping`|
 |backend|`/healthz`|`/healthz`|
 |frontend|`/healthz`|`/healthz`|
 
 ### 2.5 Spustenie 
-
-Spustenie
 
 ```bash
 minikube start
@@ -128,8 +150,8 @@ minikube service frontend
 
 ### 2.6 Overenie
 
-- V aplikacii sa da pridat uloha, oznacit ju ako splnenu a vymazat ju, stavovy riadok hlasi pripojenie
-- Po zvyseni poctu replik backendu sa v paticke meni nazov instancie:
+- V aplikácii sa dá pridať úloha, označiť ju ako splnenú a vymazať ju, stavový riadok hlási pripojenie
+- Po zvýšení počtu replík backendu sa v pätičke mení názov inštancie:
 
 ```bash
 helm upgrade backend charts/backend --reuse-values --set replicaCount=3
@@ -137,18 +159,18 @@ helm upgrade backend charts/backend --reuse-values --set replicaCount=3
 
 ## 3. CI/CD
 
-Pre CI/CD som pouzil Tekton a Buildah, podobne ako na cviceniach  
-Vsetky definicie su v priecinku [tekton/](./tekton)  
+Pre CI/CD som použil Tekton a Buildah, podobne ako na cvičeniach  
+Všetky definície sú v priečinku [tekton/](./tekton)  
 
-### 3.1 Struktura
+### 3.1 Štruktúra
 
-|subor|obsah|
+|súbor|obsah|
 |-|-|
 |[01-rbac.yaml](./tekton/01-rbac.yaml)|ServiceAccount `pipeline-sa`, Role a RoleBinding|
-|[02-pipeline.yaml](./tekton/02-pipeline.yaml)|samotna pipeline `onpk-pipeline`|
-|[03-pipelinerun.yaml](./tekton/03-pipelinerun.yaml)|spustenie pipeline pre konkretny git tag|
+|[02-pipeline.yaml](./tekton/02-pipeline.yaml)|samotná pipeline `onpk-pipeline`|
+|[03-pipelinerun.yaml](./tekton/03-pipelinerun.yaml)|spustenie pipeline pre konkrétny git tag|
 
-Okrem toho pipeline pouziva 2 tasky z Tekton katalogu: `git-clone` a `buildah`   
+Okrem toho pipeline používa 2 tasky z Tekton katalógu: `git-clone` a `buildah`   
 
 ### 3.2 Pipeline
 
@@ -157,33 +179,33 @@ fetch-source -> get-version -> build-backend  -> deploy
                             -> build-frontend ->
 ```
 
-- `fetch-source` - naklonuje tento repozitar z GitHubu pre dany git tag do zdielaneho workspace 
-- `get-version` - zisti verziu z git tagu (popisane v bode 3.6)
-- `build-backend`, `build-frontend` - Buildah zostavi image podla Dockerfile a pushne ho na Docker Hub, oba bezia paralelne
-- `deploy` - nasadi `mongodb`, `backend` a `frontend` cez `helm upgrade --install` s chartmi z [charts/](./charts), spusti sa az ked su oba images na Docker Hube
+- `fetch-source` - naklonuje tento repozitár z GitHubu pre daný git tag do zdieľaného workspace 
+- `get-version` - zistí verziu z git tagu (popísané v bode 3.6)
+- `build-backend`, `build-frontend` - Buildah zostaví image podľa Dockerfile a pushne ho na Docker Hub, oba bežia paralelne
+- `deploy` - nasadí `mongodb`, `backend` a `frontend` cez `helm upgrade --install` s chartmi z [charts/](./charts), spustí sa až keď sú oba images na Docker Hube
 
-Pipeline ma jeden povinny parameter `git-tag` (napr. `v1.0.2`), z ktoreho sa zisti verzia (`1.0.2`)  
-Verzia sa pouzije ako tag oboch images aj ako `APP_VERSION`  
-Do Helmu sa odovzdava cez `--set image.tag=...` a `--set appVersion=...`  
+Pipeline má jeden povinný parameter `git-tag` (napr. `v1.0.2`), z ktorého sa zistí verzia (`1.0.2`)  
+Verzia sa použije ako tag oboch images aj ako `APP_VERSION`  
+Do Helmu sa odovzdáva cez `--set image.tag=...` a `--set appVersion=...`  
 
-### 3.3 Prihlasovacie udaje a prava
+### 3.3 Prihlasovacie údaje a práva
 
-Citlive udaje su ulozene iba v Kubernetes Secrets (nie v gite) a vytvaraju sa rucne pred prvym spustenim:  
+Citlivé údaje sú uložené iba v Kubernetes Secrets (nie v gite) a vytvárajú sa ručne pred prvým spustením:  
 
 - `dockerhub-credentials` - Docker Hub access token 
-    - je pripojeny k ServiceAccountu `pipeline-sa`, Tekton ho v kazdom kroku zapise do `~/.docker/config.json`, odkial ho Buildah precita pri pushnuti
-    - pre pipeline som vytvoril samostatny token, aby sa dal v pripade potreby zrusit bez vplyvu na ine pouzitie
+    - je pripojený k ServiceAccountu `pipeline-sa`, Tekton ho v každom kroku zapíše do `~/.docker/config.json`, odkiaľ ho Buildah prečíta pri pushnutí
+    - pre pipeline som vytvoril samostatný token, aby sa dal v prípade potreby zrušiť bez vplyvu na iné použitie
 - `mongodb-credentials` - heslo do MongoDB
-    - `deploy` krok ho nacita do premennej prostredia cez `secretKeyRef` a odovzda ho chartom `mongodb` (`auth.password`) a `backend` (`mongoUrl`)
+    - `deploy` krok ho načíta do premennej prostredia cez `secretKeyRef` a odovzdá ho chartom `mongodb` (`auth.password`) a `backend` (`mongoUrl`)
 
-Prava ma cez ServiceAccount `pipeline-sa` a Role `pipeline-deployer`, ktora povoluje iba to, co Helm potrebuje v namespace `default`:  
+Práva má cez ServiceAccount `pipeline-sa` a Role `pipeline-deployer`, ktorá povoluje iba to, čo Helm potrebuje v namespace `default`:  
 
-- Deployments, Services a Secrets (Helm si do Secretov uklada aj informacie o releasoch) - vytvaranie a uprava
-- Pods, ReplicaSets a Events - iba citanie (`helm --wait` sleduje, ci su nove pody pripravene)
+- Deployments, Services a Secrets (Helm si do Secretov ukladá aj informácie o releasoch) - vytváranie a úprava
+- Pods, ReplicaSets a Events - iba čítanie (`helm --wait` sleduje, či sú nové pody pripravené)
 
 ### 3.4 Spustenie
 
-Jednorazova priprava (Tekton, katalogove tasky, Secrety):  
+Jednorazová príprava (Tekton, katalógové tasky, Secrety):  
 
 ```bash
 kubectl apply -f https://infra.tekton.dev/tekton-releases/pipeline/previous/v1.17.1/release.yaml
@@ -198,7 +220,7 @@ kubectl create secret generic mongodb-credentials --from-literal=password=<heslo
 kubectl apply -f tekton/01-rbac.yaml -f tekton/02-pipeline.yaml
 ```
 
-Spustenie pipeline - vytvorit a pushnut git tag, zmenit `git-tag` v [03-pipelinerun.yaml](./tekton/03-pipelinerun.yaml) a spustit:  
+Spustenie pipeline - vytvoriť a pushnúť git tag, zmeniť `git-tag` v [03-pipelinerun.yaml](./tekton/03-pipelinerun.yaml) a spustiť:  
 
 ```bash
 git tag v1.0.2
@@ -208,57 +230,57 @@ kubectl create -f tekton/03-pipelinerun.yaml
 tkn pipelinerun logs -f --last
 ```
 
-PipelineRun pouziva `generateName` (kazde spustenie dostane nove meno), preto sa vytvara cez `kubectl create`, nie `kubectl apply`  
-Pipeline klonuje kod z GitHubu, zmeny aj tag preto musia byt pred spustenim pushnute  
+PipelineRun používa `generateName` (každé spustenie dostane nové meno), preto sa vytvára cez `kubectl create`, nie `kubectl apply`  
+Pipeline klonuje kód z GitHubu, zmeny aj tag preto musia byť pred spustením pushnuté  
 
 ### 3.5 Overenie
 
-Prvy beh pipeline som spustil s verziou `1.0.1` (este pred pridanim `get-version`, verzia sa zadavala rucne)  
-Overenie, ze pipeline naozaj nasadi novu verziu, som spravil s git tagom `v1.0.2`:  
+Prvý beh pipeline som spustil s verziou `1.0.1` (ešte pred pridaním `get-version`, verzia sa zadávala ručne)  
+Overenie, že pipeline naozaj nasadí novú verziu, som spravil s git tagom `v1.0.2`:  
 
-1. pred nasadenim bola v paticke verzia `1.0.1` pre frontend aj backend
+1. pred nasadením bola v pätičke verzia `1.0.1` pre frontend aj backend
 2. vytvoril a pushol som tag `v1.0.2` a spustil pipeline
-3. `get-version` zistil z tagu verziu `1.0.2`, vsetkych 5 taskov skoncilo uspesne 
+3. `get-version` zistil z tagu verziu `1.0.2`, všetkých 5 taskov skončilo úspešne 
 4. na Docker Hube pribudli images `cyprich/onpk-frontend:1.0.2` a `cyprich/onpk-backend:1.0.2`
-5. po dobehnuti pipeline je v paticke `1.0.2` pre frontend aj backend, backend je pripojeny k databaze
+5. po dobehnutí pipeline je v pätičke `1.0.2` pre frontend aj backend, backend je pripojený k databáze
 
-Zmena verzie v paticke sa prejavila az po par sekundach  
-Chvilu odpovedali stare aj nove pody, ale ziadna z poziadaviek pocas nasadzovania nezlyhala  
+Zmena verzie v pätičke sa prejavila až po pár sekundách  
+Chvíľu odpovedali staré aj nové pody, ale žiadna z požiadaviek počas nasadzovania nezlyhala  
 
-### 3.6 Semanticka verzia z git tagu
+### 3.6 Sémantická verzia z git tagu
 
-Verzia sa nezadava rucne, ale zistuje sa z git tagu, takze vzdy zodpoveda konkretnemu commitu v gite  
+Verzia sa nezadáva ručne, ale zisťuje sa z git tagu, takže vždy zodpovedá konkrétnemu commitu v gite  
 
-- PipelineRun dostane iba nazov tagu, napr. `v1.0.2`
-- `fetch-source` stiahne commit, na ktory tag ukazuje, aj samotny tag (parameter `refspec`, bez neho by `git-clone` tag lokalne nevytvoril)
-- `get-version` cez `git describe --tags --exact-match` zisti tag naklonovaneho commitu, skontroluje format `vMAJOR.MINOR.PATCH` a odstrani `v`
-- vysledok (`1.0.2`) odovzda dalsim taskom ako Tekton result `$(tasks.get-version.results.version)`
+- PipelineRun dostane iba názov tagu, napr. `v1.0.2`
+- `fetch-source` stiahne commit, na ktorý tag ukazuje, aj samotný tag (parameter `refspec`, bez neho by `git-clone` tag lokálne nevytvoril)
+- `get-version` cez `git describe --tags --exact-match` zistí tag naklonovaného commitu, skontroluje formát `vMAJOR.MINOR.PATCH` a odstráni `v`
+- výsledok (`1.0.2`) odovzdá ďalším taskom ako Tekton result `$(tasks.get-version.results.version)`
 
-Ak tag neexistuje alebo nie je v spravnom formate, pipeline skonci chybou este pred buildom:  
+Ak tag neexistuje alebo nie je v správnom formáte, pipeline skončí chybou ešte pred buildom  
 
 ## 4. Terraform a Cloud 
 
-Infrastruktura je popisana v priecinku [terraform/](./terraform)  
-Zvolil som zakladnu cestu - jedna EC2 instancia na Amazon AWS s minikube  
+Infraštruktúra je popísaná v priečinku [terraform/](./terraform)  
+Zvolil som základnú cestu - jedna EC2 inštancia na Amazon AWS s minikube  
 
-Na samotnu pracu s Amazon AWS som pouzival oficialneho providera `hashicorp/aws`  
-Tiez som pouzil `hashicorp/http` (zistovanie verejnej IP adresy, vid bod 4.2) a `hashicorp/random` (vytvaranie hesla pre MongoDB)
+Na samotnú prácu s Amazon AWS som používal oficiálneho providera `hashicorp/aws`  
+Tiež som použil `hashicorp/http` (zisťovanie verejnej IP adresy, viď bod 4.2) a `hashicorp/random` (vytváranie hesla pre MongoDB)
 
-### 4.1 Struktura priecinku
+### 4.1 Štruktúra priečinku
 
-Terraform je rozdeleny do modulov a samostatnych prostredi (vid bod 4.8):  
+Terraform je rozdelený do modulov a samostatných prostredí (viď bod 4.8):  
 
 ```text
 terraform/
 ├── modules/
-│   ├── network/  # VPC, verejny subnet, Internet Gateway
-│   └── minikube/  # Security Group, SSH kluc, heslo, EC2 instancia, user_data
+│   ├── network/  # VPC, verejný subnet, Internet Gateway
+│   └── minikube/  # Security Group, SSH kľúč, heslo, EC2 inštancia, user_data
 └── environments/
     ├── dev/
     └── prod/
 ```
 
-### 4.2 Infrastruktura
+### 4.2 Infraštruktúra
 
 ```text
 internet -> Internet Gateway -> VPC 10.0.0.0/16
@@ -267,54 +289,54 @@ internet -> Internet Gateway -> VPC 10.0.0.0/16
                                 Security Group: 22 a 30080 iba z mojej IP
 ```
 
-- VPC som vytvoril cez oficialny modul [terraform-aws-modules/vpc](https://registry.terraform.io/modules/terraform-aws-modules/vpc/aws) - VPC, jeden verejny subnet, Internet Gateway a route table  
-- Security Group povoluje iba SSH a port aplikacie (`30080`), oba iba z mojej verejnej IP adresy
-    - IP adresu zistuje Terraform automaticky (provider `hashicorp/http` a url `checkip.amazonaws.com`), netreba ju nikde zadavat
-- SSH kluc sa nahra z `~/.ssh/id_ed25519.pub`
-- OS Image je najnovsi Ubuntu 24.04 od Canonicalu (data source `aws_ami`)
+- VPC som vytvoril cez oficiálny modul [terraform-aws-modules/vpc](https://registry.terraform.io/modules/terraform-aws-modules/vpc/aws) - VPC, jeden verejný subnet, Internet Gateway a route table  
+- Security Group povoluje iba SSH a port aplikácie (`30080`), oba iba z mojej verejnej IP adresy
+    - IP adresu zisťuje Terraform automaticky (provider `hashicorp/http` a url `checkip.amazonaws.com`), netreba ju nikde zadávať
+- SSH kľúč sa nahrá z `~/.ssh/id_ed25519.pub`
+- OS Image je najnovší Ubuntu 24.04 od Canonicalu (data source `aws_ami`)
 
-### 4.3 Typ instancie a region
+### 4.3 Typ inštancie a región
 
-V zadani sa odporuca `t3.medium` v regione`eu-central-1`  
+V zadaní sa odporúča `t3.medium` v regióne`eu-central-1`  
 
-S mojim Free Tier uctom som ale musel zvolit region `eu-north-1`  
-Default vo `variables.tf` som ponechal `eu-central-1`, a prepisal som ho lokalne cez `terraform.tfvars`  
+S mojím Free Tier účtom som ale musel zvoliť región `eu-north-1`  
+Default vo `variables.tf` som ponechal `eu-central-1`, a prepisal som ho lokálne cez `terraform.tfvars`  
 
-Instancie typu `t3.medium` mi tiez nesli vytvorit s Free Tierom, ako alternativu som zvolil: 
+Inštancie typu `t3.medium` mi tiež nešli vytvoriť s Free Tierom, ako alternatívu som zvolil: 
 - `c7i-flex.large` pre dev prostredie (2 vCPU, 4 GB RAM)
 - `m7i-flex.large` pre production prostredie (2 vCPU, 8 GB RAM)  
 
-Tieto typy instancii mali dostatocne zdroje, aby vyhovovali poziadavkam minikube (2 CPU, 2 GB RAM)  
+Tieto typy inštancií mali dostatočné zdroje, aby vyhovovali požiadavkám minikube (2 CPU, 2 GB RAM)  
 
-### 4.4 Instalacia cez user_data
+### 4.4 Inštalácia cez user_data
 
-Instancia je po `terraform apply` pripravena vdaka skriptu [user_data.sh.tftpl](./terraform/modules/minikube/user_data.sh.tftpl)   
-Subor je Terraform template - Terraform v nom nahradi `${...}` skutocnymi hodnotami (port, verzia, heslo, ...)  
+Inštancia je po `terraform apply` pripravená vďaka skriptu [user_data.sh.tftpl](./terraform/modules/minikube/user_data.sh.tftpl)   
+Súbor je Terraform template - Terraform v ňom nahradí `${...}` skutočnými hodnotami (port, verzia, heslo, ...)  
 
 Skript po prvom starte:
 
-1. nainstaluje Docker, kubectl, minikube a Helm
-2. spusti minikube (pod pouzivatelom `ubuntu`, s docker driverom nesmie bezat pod rootom)
-3. naklonuje tento repozitar
-4. nasadi `mongodb`, `backend` a `frontend` rovnakymi Helm chartmi ako lokalne
+1. nainštaluje Docker, kubectl, minikube a Helm
+2. spustí minikube (pod používateľom `ubuntu`, s docker driverom nesmie bežať pod rootom)
+3. naklonuje tento repozitár
+4. nasadí `mongodb`, `backend` a `frontend` rovnakými Helm chartmi ako lokálne
 
-Heslo do MongoDB generuje Terraform (`random_password`), netreba ho nikde zadavat  
+Heslo do MongoDB generuje Terraform (`random_password`), netreba ho nikde zadávať  
 
-Aby bola aplikacia dostupna zvonku, museli platit 3 veci naraz:  
+Aby bola aplikácia dostupná zvonku, museli platiť 3 veci naraz:  
 
-- frontend Service je typu `NodePort` s pevnym portom `30080` - v charte iba cez `--set service.type=NodePort --set service.nodePort=30080`, sablony sa nemenia
-- Security Group ma otvoreny port `30080`
-- minikube s docker driverom bezi vo vlastnom kontajneri, port `30080` preto vystavujem na rozhranie instancie cez `minikube start --ports=30080:30080`
+- frontend Service je typu `NodePort` s pevným portom `30080` - v charte iba cez `--set service.type=NodePort --set service.nodePort=30080`, šablóny sa nemenia
+- Security Group má otvorený port `30080`
+- minikube s docker driverom beží vo vlastnom kontajneri, port `30080` preto vystavujem na rozhranie inštancie cez `minikube start --ports=30080:30080`
 
 ### 4.5 Spustenie
 
-Pred samotnym spustenim je potrebne doplnit credentials do suboru s premennymi  
+Pred samotným spustením je potrebné doplniť credentials do súboru s premennými  
 
 ```bash
-# `cd` do priecinku s prostredim dev alebo prod
+# `cd` do priečinku s prostredím dev alebo prod
 cd terraform/environments/dev  
 
-# doplnenie AWS klucov (pripadne region)
+# doplnenie AWS kľúčov (prípadne región)
 cp terraform.tfvars.example terraform.tfvars  
 vim terraform.tfvars
 
@@ -323,63 +345,63 @@ terraform init
 terraform apply
 ```
 
-Po 3-4 minutach je aplikacia dostupna na adrese z outputu (`app_url` vo vypise)  
+Po 3-4 minútach je aplikácia dostupná na adrese z outputu (`app_url` vo výpise)  
 
-Po skonceni treba vsetko zmazat  
+Po skončení treba všetko zmazať  
 
 ```bash
 terraform destroy
 ```
 
-### 4.6 Bezpecnost
+### 4.6 Bezpečnosť
 
-- `terraform.tfvars` (AWS kluce) a Terraform state (obsahuje heslo do MongoDB) nie su v gite vdaka [.gitignore](./terraform/.gitignore)
-- heslo je viditelne v `user_data` instancie pre kazdeho, kto ma pristup do AWS uctu (dalo by sa vyriesit pomocou AWS Secrets Manager)
+- `terraform.tfvars` (AWS kľúče) a Terraform state (obsahuje heslo do MongoDB) nie sú v gite vďaka [.gitignore](./terraform/.gitignore)
+- heslo je viditeľné v `user_data` inštancie pre každého, kto má prístup do AWS účtu (dalo by sa vyriešiť pomocou AWS Secrets Manager)
 
 ### 4.7 Overenie
 
-- `terraform apply` vytvoril 13 zdrojov, provisioning a spustenie appky na instancii trvalo 3-4 minuty
-- vsetky 3 pody bezia, z mojho PC cez verejnu IP: frontend aj backend vo verzii `1.0.2`, backend pripojeny k databaze, pridanie a vymazanie ulohy funguje
-- ine porty instancie (napr. `8443` API servera minikube) zvonku dostupne nie su
+- `terraform apply` vytvoril 13 zdrojov, provisioning a spustenie appky na inštancii trvalo 3-4 minúty
+- všetky 3 pody bežia, z môjho PC cez verejnú IP: frontend aj backend vo verzii `1.0.2`, backend pripojený k databáze, pridanie a vymazanie úlohy funguje
+- iné porty inštancie (napr. `8443` API servera minikube) zvonku dostupné nie sú
 
 ### 4.8 Moduly a prostredia
 
-Povodne bol cely Terraform v jednom priecinku, neskor som ho rozdelil na 2 moduly a 2 prostredia  
+Pôvodne bol celý Terraform v jednom priečinku, neskôr som ho rozdelil na 2 moduly a 2 prostredia  
 
 Moduly ([terraform/modules/](./terraform/modules)):  
 
-- [network](./terraform/modules/network) - VPC, verejny subnet a Internet Gateway
-- [minikube](./terraform/modules/minikube) - Security Group, SSH kluc, heslo do MongoDB a EC2 instancia s `user_data`
-- Kazdy modul obsahuje
-    - `main.tf` - zakladna definicia modulu
-    - `variables.tf` - premenne
-    - `outputs.tf` - vypisy po spusteni
-- Modul `minikube` obsahuje aj subor [user_data.sh.tftpl](./terraform/modules/minikube/user_data.sh.tftpl), co je template bash scriptu, ktory sa spusti pri prvom starte instancie
+- [network](./terraform/modules/network) - VPC, verejný subnet a Internet Gateway
+- [minikube](./terraform/modules/minikube) - Security Group, SSH kľúč, heslo do MongoDB a EC2 inštancia s `user_data`
+- Každý modul obsahuje
+    - `main.tf` - základná definícia modulu
+    - `variables.tf` - premenné
+    - `outputs.tf` - výpisy po spustení
+- Modul `minikube` obsahuje aj súbor [user_data.sh.tftpl](./terraform/modules/minikube/user_data.sh.tftpl), čo je template bash scriptu, ktorý sa spustí pri prvom starte inštancie
 
 Prostredia ([terraform/environments/](./terraform/environments)):  
-- [dev](./terraform/environments/dev) - vyvojove prostredie
-- [prod](./terraform/environments/prod) - produkcne prostredie
-- Kazdy environment obsahuje
-    - `main.tf` - zakladna definicia prostredia
-    - `variables.tf` - premenne
-    - `outputs.tf` - vypisy po spusteni
+- [dev](./terraform/environments/dev) - vývojové prostredie
+- [prod](./terraform/environments/prod) - produkčné prostredie
+- Každý environment obsahuje
+    - `main.tf` - základná definícia prostredia
+    - `variables.tf` - premenné
+    - `outputs.tf` - výpisy po spustení
     - `terraform.tfvars.example` 
-        - Vzor pre definovanie premennych (AWS credentials, AWS region, verzia aplikacie)
-        - Subor je potrebne skopirovat do `terraform.tfvars` a nastavit hodnoty premennych
-- Prostredia mozu bezat naraz, nazvy zdrojov sa nebiju (prefix `onpk-dev` alebo `onpk-prod`)
+        - Vzor pre definovanie premenných (AWS credentials, AWS región, verzia aplikácie)
+        - Súbor je potrebné skopírovať do `terraform.tfvars` a nastaviť hodnoty premenných
+- Prostredia môžu bežať naraz, názvy zdrojov sa nebijú (prefix `onpk-dev` alebo `onpk-prod`)
 
 |nastavenie|dev|prod|
 |-|-|-|
-|prefix nazvov|`onpk-dev`|`onpk-prod`|
+|prefix názvov|`onpk-dev`|`onpk-prod`|
 |VPC|`10.0.0.0/16`|`10.1.0.0/16`|
 |subnet|`10.0.1.0/24`|`10.1.1.0/24`|
-|typ instancie|`c7i-flex.large` (4 GB RAM)|`m7i-flex.large` (8 GB RAM)|
+|typ inštancie|`c7i-flex.large` (4 GB RAM)|`m7i-flex.large` (8 GB RAM)|
 |tag `Environment`|`dev`|`prod`|
 
-Vsetky zdroje dostanu cez `default_tags` providera tagy `Project = onpk` a `Environment = dev/prod`, v AWS konzole je tak hned vidno, kam patria  
-Obe prostredia som pred spustenim overil cez `terraform validate` a `terraform plan`   
+Všetky zdroje dostanú cez `default_tags` providera tagy `Project = onpk` a `Environment = dev/prod`, v AWS konzole je tak hneď vidno, kam patria  
+Obe prostredia som pred spustením overil cez `terraform validate` a `terraform plan`   
 
 Prostredie `dev` som nasadil (`cd terraform/environments/dev && terraform apply -var app_version=1.0.2`):  
 
-- po spusteni bezali vsetky 3 pody, aplikacia bola z mojho PC dostupna vo verzii `1.0.2`, backend pripojeny k databaze, pridanie a vymazanie ulohy fungovalo
-- `terraform destroy` zmazal vsetky zdroje, v AWS nezostala ziadna instancia, VPC ani Elastic IP
+- po spustení bežali všetky 3 pody, aplikácia bola z môjho PC dostupná vo verzii `1.0.2`, backend pripojený k databáze, pridanie a vymazanie úlohy fungovalo
+- `terraform destroy` zmazal všetky zdroje, v AWS nezostala žiadna inštancia, VPC ani Elastic IP
