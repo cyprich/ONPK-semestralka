@@ -1,0 +1,10 @@
+# Skopiruj ako terraform.tfvars a dopln vlastne hodnoty:
+#   cp terraform.tfvars.example terraform.tfvars
+# terraform.tfvars obsahuje prihlasovacie udaje, NEcommituje sa.
+
+aws_access_key = "AKIA..."
+aws_secret_key = "..."
+
+# volitelne (maju default hodnoty, vid variables.tf)
+# aws_region  = "eu-central-1"
+# app_version = "1.0.1"

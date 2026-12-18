@@ -1,0 +1,8 @@
+# stiahnute providery a moduly
+.terraform/
+# state obsahuje IP, heslo do MongoDB a dalsie citlive udaje
+*.tfstate
+*.tfstate.*
+# prihlasovacie udaje
+terraform.tfvars
+*.auto.tfvars

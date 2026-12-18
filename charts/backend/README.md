@@ -19,7 +19,7 @@ helm upgrade backend charts/backend --reuse-values --set replicaCount=3
 
 | Hodnota | Default | Popis |
 |---|---|---|
-| `replicaCount` | `1` | pocet podov |
+| `replicaCount` | `2` | pocet podov (2 = vysoka dostupnost) |
 | `image.repository` | `cyprich/onpk-backend` | image backendu |
 | `image.tag` | `"1.0.0"` | verzia image |
 | `appVersion` | `""` | verzia v paticke (`APP_VERSION`), prazdna = `image.tag` |

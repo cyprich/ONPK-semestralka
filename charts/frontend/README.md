@@ -19,7 +19,7 @@ helm install frontend charts/frontend --set service.type=LoadBalancer
 
 | Hodnota | Default | Popis |
 |---|---|---|
-| `replicaCount` | `1` | pocet podov |
+| `replicaCount` | `2` | pocet podov (2 = vysoka dostupnost) |
 | `image.repository` | `cyprich/onpk-frontend` | image frontendu |
 | `image.tag` | `"1.0.0"` | verzia image |
 | `appVersion` | `""` | verzia v paticke (`APP_VERSION`), prazdna = `image.tag` |

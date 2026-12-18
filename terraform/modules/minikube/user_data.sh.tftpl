@@ -1,0 +1,49 @@
+#!/bin/bash
+# Spusti sa raz pri prvom starte instancie (cloud-init, ako root).
+# Vystup je v /var/log/cloud-init-output.log
+set -euxo pipefail
+
+# --- nastroje: Docker, kubectl, minikube, Helm ------------------------------
+
+apt-get update
+apt-get install -y docker.io git curl
+systemctl enable --now docker
+# minikube s docker driverom nesmie bezat pod rootom, bude bezat pod ubuntu
+usermod -aG docker ubuntu
+
+curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+curl -fsSLo /usr/local/bin/minikube https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+chmod +x /usr/local/bin/kubectl /usr/local/bin/minikube
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+# --- minikube a nasadenie aplikacie (ako pouzivatel ubuntu) -----------------
+
+sudo -u ubuntu -i bash <<'SCRIPT'
+set -eux
+
+# --ports vystavi NodePort z minikube kontajnera na rozhranie instancie
+minikube start --driver=docker --cpus=2 --memory=3072 --ports=${node_port}:${node_port}
+
+# rovnake Helm charty ako lokalne
+git clone ${repo_url} ~/onpk
+cd ~/onpk
+
+helm upgrade --install mongodb charts/mongodb \
+  --set auth.password=${mongodb_password} \
+  --wait --timeout 10m
+
+helm upgrade --install backend charts/backend \
+  --set image.tag=${app_version} \
+  --set mongoUrl="mongodb://root:${mongodb_password}@mongodb:27017/?authSource=admin" \
+  --wait --timeout 10m
+
+helm upgrade --install frontend charts/frontend \
+  --set image.tag=${app_version} \
+  --set service.type=NodePort \
+  --set service.nodePort=${node_port} \
+  --wait --timeout 10m
+
+kubectl get pods,svc
+SCRIPT
+
+echo "ONPK: instalacia dokoncena"

@@ -1,5 +1,7 @@
 # Pocet instancii (podov) backendu
-replicaCount: 1
+# 2 repliky = vysoka dostupnost: pri vypadku alebo restarte jedneho podu
+# obsluzi poziadavky druhy, rolling update prebehne bez vypadku
+replicaCount: 2
 
 # Image backendu z Docker Hubu
 image:
