@@ -1,0 +1,8 @@
+Backend {{ .Values.image.tag }} je nasadeny ako release "{{ .Release.Name }}" ({{ .Values.replicaCount }} replik).
+
+Adresa vnutri klastra (BACKEND_URL pre frontend):
+  http://{{ .Release.Name }}:{{ .Values.service.port }}
+
+Overenie (databaseConnected ma byt true):
+  kubectl port-forward svc/{{ .Release.Name }} 8080:{{ .Values.service.port }}
+  curl localhost:8080/api/info

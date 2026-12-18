@@ -1,0 +1,8 @@
+apiVersion: v2
+name: mongodb
+description: MongoDB databaza pre aplikaciu TaskList
+type: application
+# verzia chartu (semver), zvys pri kazdej zmene sablon
+version: 1.0.0
+# verzia aplikacie, ktoru chart nasadzuje
+appVersion: "7"

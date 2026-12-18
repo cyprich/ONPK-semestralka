@@ -1,0 +1,13 @@
+Frontend {{ .Values.image.tag }} je nasadeny ako release "{{ .Release.Name }}" ({{ .Values.replicaCount }} replik).
+Service: {{ .Values.service.type }}, backend: {{ .Values.backendUrl }}
+
+Pristup z prehliadaca:
+{{- if eq .Values.service.type "NodePort" }}
+  minikube:  minikube service {{ .Release.Name }} --url
+  EC2:       http://<verejna-IP>:$(kubectl get svc {{ .Release.Name }} -o jsonpath='{.spec.ports[0].nodePort}')
+{{- else if eq .Values.service.type "LoadBalancer" }}
+  kubectl get svc {{ .Release.Name }}   (stlpec EXTERNAL-IP, port {{ .Values.service.port }})
+{{- else }}
+  kubectl port-forward svc/{{ .Release.Name }} 3000:{{ .Values.service.port }}
+  http://localhost:3000
+{{- end }}

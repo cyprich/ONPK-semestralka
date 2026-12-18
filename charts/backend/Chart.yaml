@@ -1,0 +1,8 @@
+apiVersion: v2
+name: backend
+description: Backend (REST API) aplikacie TaskList
+type: application
+# verzia chartu (semver), zvys pri kazdej zmene sablon
+version: 1.0.0
+# verzia aplikacie, ktoru chart predvolene nasadzuje
+appVersion: "1.0.0"

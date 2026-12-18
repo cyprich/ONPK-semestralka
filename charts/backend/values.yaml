@@ -1,0 +1,32 @@
+# Pocet instancii (podov) backendu
+replicaCount: 1
+
+# Image backendu z Docker Hubu
+image:
+  repository: cyprich/onpk-backend
+  tag: "1.0.0"
+
+# Verzia zobrazena v paticke (APP_VERSION), prazdna = pouzije sa image.tag
+appVersion: ""
+
+# Service, backend je dostupny iba vnutri klastra
+service:
+  port: 8080
+
+# Connection string na MongoDB, ulozi sa do Kubernetes Secret.
+# Obsahuje heslo, preto sa NEcommituje, zadava sa pri instalacii:
+#   helm install backend charts/backend \
+#     --set mongoUrl="mongodb://root:<heslo>@mongodb:27017/?authSource=admin"
+mongoUrl: ""
+
+# Nazov databazy (MONGO_DB)
+mongoDb: todos
+
+# Prostriedky pre kontajner
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi

@@ -1,0 +1,12 @@
+MongoDB {{ .Chart.AppVersion }} je nasadena ako release "{{ .Release.Name }}".
+
+Adresa vnutri klastra:
+  {{ .Release.Name }}:{{ .Values.service.port }}
+
+Connection string pre backend (MONGO_URL):
+  mongodb://{{ .Values.auth.username }}:<heslo>@{{ .Release.Name }}:{{ .Values.service.port }}/?authSource=admin
+
+Prihlasovacie udaje su v Secrete "{{ .Release.Name }}":
+  kubectl get secret {{ .Release.Name }} -o jsonpath='{.data.password}' | base64 -d
+
+Upozornenie: data su v emptyDir a stratia sa pri restarte podu.

@@ -1,0 +1,25 @@
+# Image MongoDB, pouziva sa oficialny image bez uprav
+image:
+  repository: mongo
+  tag: "7"
+
+# Service, MongoDB je dostupna iba vnutri klastra
+service:
+  type: ClusterIP
+  port: 27017
+
+# Prihlasovacie udaje, ulozia sa do Kubernetes Secret.
+# Heslo sa NEcommituje, zadava sa pri instalacii:
+#   helm install mongodb charts/mongodb --set auth.password=...
+auth:
+  username: root
+  password: ""
+
+# Prostriedky pre kontajner
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
